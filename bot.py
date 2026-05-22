@@ -1,5 +1,6 @@
 
-from telegram import Update, ReplyKeyboardMarkup
+
+ from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import sqlite3
@@ -7,8 +8,7 @@ from datetime import datetime, timedelta
 import random
 import os
 
-TOKEN = os.environ.get("TOKEN", "8601820988:AAGPkG3QiUbR9gG8-4rXTxVGYU9tkP22Vh0
-   ")
+TOKEN = os.environ.get("TOKEN", "8601820988:AAGPkG3QiUbR9gG8-4rXTxVGYU9tkP22Vh0")
 
 MASLAHATLAR = {
     'uz': [
@@ -506,3 +506,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
