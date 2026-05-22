@@ -1,6 +1,6 @@
 
 
- from telegram import Update, ReplyKeyboardMarkup
+        from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import sqlite3
@@ -506,5 +506,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
