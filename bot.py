@@ -1,6 +1,5 @@
 
-
-from telegram import Update, ReplyKeyboardMarkup
+  from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import sqlite3
@@ -41,22 +40,22 @@ TIL_KEYBOARD = ReplyKeyboardMarkup([
 def get_markup(til):
     if til == 'ru':
         keyboard = [
-            ["💰 Пришли деньги", "🛒 Потратил"],
-            ["💼 Сколько осталось", "🔔 Напоминание"],
+            ["💰 Добавить доход", "🛒 Добавить расход"],
+            ["💼 Мой баланс", "🔔 Напоминание"],
             ["👥 Пользователи", "💡 Совет"],
             ["🔄 Новый месяц"]
         ]
     elif til == 'en':
         keyboard = [
-            ["💰 Got money", "🛒 Spent money"],
-            ["💼 How much left", "🔔 Reminder"],
+            ["💰 Add income", "🛒 Add expense"],
+            ["💼 My balance", "🔔 Reminder"],
             ["👥 Users", "💡 Tip"],
             ["🔄 New month"]
         ]
     else:
         keyboard = [
-            ["💰 Pul tushdi", "🛒 Xarajat qildim"],
-            ["💼 Qancha pul qoldi", "🔔 Eslatma"],
+            ["💰 Kirim qosh", "🛒 Xarajat qosh"],
+            ["💼 Mening balansom", "🔔 Eslatma"],
             ["👥 Foydalanuvchilar", "💡 Foydali malumot"],
             ["🔄 Yangi oy"]
         ]
@@ -138,6 +137,77 @@ def eslatma_saqlash(uid, matn, vaqt):
     conn.commit()
     conn.close()
 
+def hisobot(uid, til):
+    conn = sqlite3.connect("yordamchi.db")
+    cur = conn.cursor()
+    cur.execute("SELECT miqdor, izoh FROM moliya WHERE uid=? AND tur='kirim' ORDER BY id DESC", (uid,))
+    kirimlar = cur.fetchall()
+    cur.execute("SELECT miqdor, izoh FROM moliya WHERE uid=? AND tur='harajat' ORDER BY id DESC", (uid,))
+    harajatlar = cur.fetchall()
+    conn.close()
+
+    jami_kirim = sum(r[0] for r in kirimlar)
+    jami_harajat = sum(r[0] for r in harajatlar)
+    qoldiq = jami_kirim - jami_harajat
+    icon = "✅" if qoldiq > 0 else "❌"
+
+    if til == 'ru':
+        matn = "📊 МОЙ БАЛАНС\n━━━━━━━━━━━━━━━━━━━━\n"
+        matn += "💰 ДОХОДЫ:\n"
+        if kirimlar:
+            for r in kirimlar:
+                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        else:
+            matn += "  — нет записей\n"
+        matn += f"📥 Итого: {jami_kirim:,.0f} сум\n\n"
+        matn += "🛒 РАСХОДЫ:\n"
+        if harajatlar:
+            for r in harajatlar:
+                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        else:
+            matn += "  — нет записей\n"
+        matn += f"📤 Итого: {jami_harajat:,.0f} сум\n"
+        matn += f"━━━━━━━━━━━━━━━━━━━━\n"
+        matn += f"{icon} Остаток: {qoldiq:,.0f} сум"
+    elif til == 'en':
+        matn = "📊 MY BALANCE\n━━━━━━━━━━━━━━━━━━━━\n"
+        matn += "💰 INCOME:\n"
+        if kirimlar:
+            for r in kirimlar:
+                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        else:
+            matn += "  — no records\n"
+        matn += f"📥 Total: {jami_kirim:,.0f} sum\n\n"
+        matn += "🛒 EXPENSES:\n"
+        if harajatlar:
+            for r in harajatlar:
+                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        else:
+            matn += "  — no records\n"
+        matn += f"📤 Total: {jami_harajat:,.0f} sum\n"
+        matn += f"━━━━━━━━━━━━━━━━━━━━\n"
+        matn += f"{icon} Balance: {qoldiq:,.0f} sum"
+    else:
+        matn = "📊 MENING BALANSOM\n━━━━━━━━━━━━━━━━━━━━\n"
+        matn += "💰 KIRIMLAR:\n"
+        if kirimlar:
+            for r in kirimlar:
+                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        else:
+            matn += "  — yozuv yoq\n"
+        matn += f"📥 Jami: {jami_kirim:,.0f} som\n\n"
+        matn += "🛒 HARAJATLAR:\n"
+        if harajatlar:
+            for r in harajatlar:
+                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        else:
+            matn += "  — yozuv yoq\n"
+        matn += f"📤 Jami: {jami_harajat:,.0f} som\n"
+        matn += f"━━━━━━━━━━━━━━━━━━━━\n"
+        matn += f"{icon} Qoldiq: {qoldiq:,.0f} som"
+
+    return matn
+
 def eslatmalar_korsatish(uid, til):
     conn = sqlite3.connect("yordamchi.db")
     cur = conn.cursor()
@@ -149,56 +219,23 @@ def eslatmalar_korsatish(uid, til):
             return "📭 Напоминаний нет!"
         elif til == 'en':
             return "📭 No reminders!"
-        return "📭 Hozircha eslatmalar yoq!"
+        return "📭 Eslatmalar yoq!"
     if til == 'ru':
         matn = "🔔 МОИ НАПОМИНАНИЯ\n━━━━━━━━━━━━━━━━━━━━\n\n"
-        suffix = "\nУдалить: /ochir 3"
+        suffix = "Удалить: /ochir 3"
     elif til == 'en':
         matn = "🔔 MY REMINDERS\n━━━━━━━━━━━━━━━━━━━━\n\n"
-        suffix = "\nDelete: /ochir 3"
+        suffix = "Delete: /ochir 3"
     else:
         matn = "🔔 ESLATMALARIM\n━━━━━━━━━━━━━━━━━━━━\n\n"
-        suffix = "\nOchirish: /ochir 3"
+        suffix = "Ochirish: /ochir 3"
     for row in rows:
         matn += f"#{row[0]} — {row[1]}\n⏰ {row[2]}\n\n"
     matn += suffix
     return matn
 
-def hisobot(uid, til):
-    conn = sqlite3.connect("yordamchi.db")
-    cur = conn.cursor()
-    cur.execute("SELECT SUM(miqdor) FROM moliya WHERE uid=? AND tur='kirim'", (uid,))
-    kirim = cur.fetchone()[0] or 0
-    cur.execute("SELECT SUM(miqdor) FROM moliya WHERE uid=? AND tur='harajat'", (uid,))
-    harajat = cur.fetchone()[0] or 0
-    conn.close()
-    qoldiq = kirim - harajat
-    icon = "✅" if qoldiq > 0 else "❌"
-    if til == 'ru':
-        return (f"📊 ФИНАНСОВЫЙ ОТЧЁТ\n━━━━━━━━━━━━━━━━━━━━\n"
-                f"💰 Доход:   +{kirim:,.0f} сум\n"
-                f"🛒 Расход:  -{harajat:,.0f} сум\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"{icon} Остаток: {qoldiq:,.0f} сум")
-    elif til == 'en':
-        return (f"📊 FINANCIAL REPORT\n━━━━━━━━━━━━━━━━━━━━\n"
-                f"💰 Income:  +{kirim:,.0f} sum\n"
-                f"🛒 Expense: -{harajat:,.0f} sum\n"
-                f"━━━━━━━━━━━━━━━━━━━━\n"
-                f"{icon} Balance: {qoldiq:,.0f} sum")
-    return (f"📊 OYLIK HISOBOT\n━━━━━━━━━━━━━━━━━━━━\n"
-            f"💰 Kirim:   +{kirim:,.0f} som\n"
-            f"🛒 Harajat: -{harajat:,.0f} som\n"
-            f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"{icon} Qoldiq: {qoldiq:,.0f} som")
-
-user_state = {}
-user_reset = set()
-user_til_tanlash = set()
-
 async def check_eslatmalar(app):
     now = datetime.now()
-    eslatma_vaqt = now + timedelta(hours=1)
     conn = sqlite3.connect("yordamchi.db")
     cur = conn.cursor()
     cur.execute("SELECT id, uid, matn, vaqt FROM eslatmalar WHERE yuborildi=0")
@@ -211,17 +248,21 @@ async def check_eslatmalar(app):
             if 0 <= diff <= 3600:
                 til = get_til(uid)
                 if til == 'ru':
-                    xabar = f"🔔 НАПОМИНАНИЕ!\n\n📌 {matn}\n⏰ Время: {vaqt}\n\n1 час осталось!"
+                    xabar = f"🔔 НАПОМИНАНИЕ!\n\n📌 {matn}\n⏰ {vaqt}\n\nОсталось 1 час!"
                 elif til == 'en':
-                    xabar = f"🔔 REMINDER!\n\n📌 {matn}\n⏰ Time: {vaqt}\n\n1 hour left!"
+                    xabar = f"🔔 REMINDER!\n\n📌 {matn}\n⏰ {vaqt}\n\n1 hour left!"
                 else:
-                    xabar = f"🔔 ESLATMA!\n\n📌 {matn}\n⏰ Vaqt: {vaqt}\n\n1 soat qoldi!"
+                    xabar = f"🔔 ESLATMA!\n\n📌 {matn}\n⏰ {vaqt}\n\n1 soat qoldi!"
                 await app.bot.send_message(chat_id=uid, text=xabar)
                 cur.execute("UPDATE eslatmalar SET yuborildi=1 WHERE id=?", (eid,))
         except:
             pass
     conn.commit()
     conn.close()
+
+user_state = {}
+user_reset = set()
+user_til_tanlash = set()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     init_db()
@@ -232,9 +273,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_til_tanlash.add(uid)
     await update.message.reply_text(
         f"👋 Salom / Привет / Hello, {ism}!\n\n"
-        f"🤖 Shaxsiy Moliyaviy Yordamchi\n"
-        f"💼 Personal Finance Assistant\n\n"
-        f"👥 Foydalanuvchilar / Users: {soni} ta\n\n"
+        f"🤖 Shaxsiy Moliyaviy Yordamchi\n\n"
+        f"👥 Foydalanuvchilar: {soni} ta\n\n"
         f"🌍 Tilni tanlang / Choose language:",
         reply_markup=TIL_KEYBOARD
     )
@@ -263,7 +303,6 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
     til = get_til(uid)
     markup = get_markup(til)
 
-    # Til tanlash
     if uid in user_til_tanlash:
         if "O'zbek" in text:
             set_til(uid, 'uz')
@@ -281,15 +320,14 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
         markup = get_markup(til)
         ism = update.message.from_user.first_name or "Dostim"
         if til == 'ru':
-            salom = f"✅ Язык выбран!\n\nПривет, {ism}! Выберите раздел:"
+            salom = f"✅ Язык выбран!\n\nПривет, {ism}!\nВыберите раздел:"
         elif til == 'en':
-            salom = f"✅ Language selected!\n\nHello, {ism}! Choose a section:"
+            salom = f"✅ Language selected!\n\nHello, {ism}!\nChoose a section:"
         else:
-            salom = f"✅ Til tanlandi!\n\nSalom, {ism}! Bo'limni tanlang:"
+            salom = f"✅ Til tanlandi!\n\nSalom, {ism}!\nBo'limni tanlang:"
         await update.message.reply_text(salom, reply_markup=markup)
         return
 
-    # Reset tasdiqlash
     if uid in user_reset:
         user_reset.discard(uid)
         if text.upper() in ["HA", "YES", "DA"]:
@@ -299,11 +337,11 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
             conn.commit()
             conn.close()
             if til == 'ru':
-                msg = "✅ Новый месяц начат!"
+                msg = "✅ Новый месяц начат!\nВсе записи очищены."
             elif til == 'en':
-                msg = "✅ New month started!"
+                msg = "✅ New month started!\nAll records cleared."
             else:
-                msg = "✅ Yangi oy boshlandi!"
+                msg = "✅ Yangi oy boshlandi!\nBarcha yozuvlar tozalandi."
             await update.message.reply_text(msg, reply_markup=markup)
         else:
             if til == 'ru':
@@ -315,7 +353,6 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(msg, reply_markup=markup)
         return
 
-    # Eslatma vaqt kiritish
     if uid in user_state and user_state[uid] == 'eslatma_vaqt':
         matn_data = context.user_data.get('eslatma_matn', '')
         try:
@@ -323,9 +360,9 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
             eslatma_saqlash(uid, matn_data, vaqt.strftime("%Y-%m-%d %H:%M"))
             del user_state[uid]
             if til == 'ru':
-                msg = f"✅ Напоминание сохранено!\n📌 {matn_data}\n⏰ {vaqt.strftime('%Y-%m-%d %H:%M')}\n\nЗа 1 час до этого вы получите уведомление!"
+                msg = f"✅ Напоминание сохранено!\n📌 {matn_data}\n⏰ {vaqt.strftime('%Y-%m-%d %H:%M')}\n\nЗа 1 час придёт уведомление!"
             elif til == 'en':
-                msg = f"✅ Reminder saved!\n📌 {matn_data}\n⏰ {vaqt.strftime('%Y-%m-%d %H:%M')}\n\nYou will get a notification 1 hour before!"
+                msg = f"✅ Reminder saved!\n📌 {matn_data}\n⏰ {vaqt.strftime('%Y-%m-%d %H:%M')}\n\nYou get notified 1 hour before!"
             else:
                 msg = f"✅ Eslatma saqlandi!\n📌 {matn_data}\n⏰ {vaqt.strftime('%Y-%m-%d %H:%M')}\n\n1 soat oldin xabar keladi!"
             await update.message.reply_text(msg, reply_markup=markup)
@@ -339,7 +376,6 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(msg, reply_markup=markup)
         return
 
-    # Holat
     if uid in user_state:
         holat = user_state[uid]
 
@@ -347,11 +383,11 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
             context.user_data['eslatma_matn'] = text
             user_state[uid] = 'eslatma_vaqt'
             if til == 'ru':
-                msg = "⏰ Теперь введите дату и время:\nФормат: 2026-05-25 09:00"
+                msg = "⏰ Введите дату и время:\nФормат: 2026-05-25 09:00"
             elif til == 'en':
-                msg = "⏰ Now enter date and time:\nFormat: 2026-05-25 09:00"
+                msg = "⏰ Enter date and time:\nFormat: 2026-05-25 09:00"
             else:
-                msg = "⏰ Endi sana va vaqtni kiriting:\nFormat: 2026-05-25 09:00"
+                msg = "⏰ Sana va vaqtni kiriting:\nFormat: 2026-05-25 09:00"
             await update.message.reply_text(msg, reply_markup=markup)
             return
 
@@ -374,27 +410,26 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if holat == "kirim":
             saqlash(uid, "kirim", miqdor, izoh)
             if til == 'ru':
-                msg = f"✅ Доход сохранён!\n💰 +{miqdor:,.0f} сум\n📝 {izoh}\n📅 {sana}"
+                msg = f"✅ Доход добавлен!\n💰 +{miqdor:,.0f} сум\n📝 {izoh}\n📅 {sana}"
             elif til == 'en':
-                msg = f"✅ Income saved!\n💰 +{miqdor:,.0f} sum\n📝 {izoh}\n📅 {sana}"
+                msg = f"✅ Income added!\n💰 +{miqdor:,.0f} sum\n📝 {izoh}\n📅 {sana}"
             else:
-                msg = f"✅ Kirim saqlandi!\n💰 +{miqdor:,.0f} som\n📝 {izoh}\n📅 {sana}"
+                msg = f"✅ Kirim qoshildi!\n💰 +{miqdor:,.0f} som\n📝 {izoh}\n📅 {sana}"
             await update.message.reply_text(msg, reply_markup=markup)
         elif holat == "harajat":
             saqlash(uid, "harajat", miqdor, izoh)
             if til == 'ru':
-                msg = f"✅ Расход сохранён!\n🛒 -{miqdor:,.0f} сум\n📝 {izoh}\n📅 {sana}"
+                msg = f"✅ Расход добавлен!\n🛒 -{miqdor:,.0f} сум\n📝 {izoh}\n📅 {sana}"
             elif til == 'en':
-                msg = f"✅ Expense saved!\n🛒 -{miqdor:,.0f} sum\n📝 {izoh}\n📅 {sana}"
+                msg = f"✅ Expense added!\n🛒 -{miqdor:,.0f} sum\n📝 {izoh}\n📅 {sana}"
             else:
-                msg = f"✅ Harajat saqlandi!\n🛒 -{miqdor:,.0f} som\n📝 {izoh}\n📅 {sana}"
+                msg = f"✅ Harajat qoshildi!\n🛒 -{miqdor:,.0f} som\n📝 {izoh}\n📅 {sana}"
             await update.message.reply_text(msg, reply_markup=markup)
         return
 
-    # Asosiy tugmalar
-    kirim = ["💰 Pul tushdi", "💰 Пришли деньги", "💰 Got money"]
-    harajat = ["🛒 Xarajat qildim", "🛒 Потратил", "🛒 Spent money"]
-    qoldi = ["💼 Qancha pul qoldi", "💼 Сколько осталось", "💼 How much left"]
+    kirim = ["💰 Kirim qosh", "💰 Добавить доход", "💰 Add income"]
+    harajat = ["🛒 Xarajat qosh", "🛒 Добавить расход", "🛒 Add expense"]
+    balans = ["💼 Mening balansom", "💼 Мой баланс", "💼 My balance"]
     eslatma = ["🔔 Eslatma", "🔔 Напоминание", "🔔 Reminder"]
     foydalanuvchi = ["👥 Foydalanuvchilar", "👥 Пользователи", "👥 Users"]
     maslahat = ["💡 Foydali malumot", "💡 Совет", "💡 Tip"]
@@ -418,7 +453,7 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
         else:
             msg = "🛒 Miqdor va izoh yozing:\nMasalan: 35000 tushlik"
         await update.message.reply_text(msg, reply_markup=markup)
-    elif text in qoldi:
+    elif text in balans:
         await update.message.reply_text(hisobot(uid, til), reply_markup=markup)
     elif text in eslatma:
         user_state[uid] = "eslatma"
@@ -432,11 +467,11 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text in foydalanuvchi:
         soni = foydalanuvchi_soni()
         if til == 'ru':
-            msg = f"👥 ПОЛЬЗОВАТЕЛИ\n━━━━━━━━━━━━━━━━━━━━\nСейчас ботом пользуются\n{soni} человек! 🎉"
+            msg = f"👥 ПОЛЬЗОВАТЕЛИ\n━━━━━━━━━━━━━━━━━━━━\nБотом пользуются {soni} человек! 🎉"
         elif til == 'en':
-            msg = f"👥 USERS\n━━━━━━━━━━━━━━━━━━━━\n{soni} people are using\nthis bot right now! 🎉"
+            msg = f"👥 USERS\n━━━━━━━━━━━━━━━━━━━━\n{soni} people using this bot! 🎉"
         else:
-            msg = f"👥 FOYDALANUVCHILAR\n━━━━━━━━━━━━━━━━━━━━\nHozir {soni} ta kishi\nbotdan foydalanmoqda! 🎉"
+            msg = f"👥 FOYDALANUVCHILAR\n━━━━━━━━━━━━━━━━━━━━\nHozir {soni} ta kishi botdan foydalanmoqda! 🎉"
         await update.message.reply_text(msg, reply_markup=markup)
     elif text in maslahat:
         if til == 'ru':
