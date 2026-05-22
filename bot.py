@@ -7,7 +7,8 @@ from datetime import datetime, timedelta
 import random
 import os
 
-TOKEN = os.environ.get("TOKEN", "8601820988:AAGPkG3QiUbR9gG8-4rXTxVGYU9tkP22Vh0")
+TOKEN = os.environ.get("TOKEN", "8601820988:AAGPkG3QiUbR9gG8-4rXTxVGYU9tkP22Vh0
+   ")
 
 MASLAHATLAR = {
     'uz': [
@@ -40,22 +41,22 @@ TIL_KEYBOARD = ReplyKeyboardMarkup([
 def get_markup(til):
     if til == 'ru':
         keyboard = [
-            ["💰 Добавить доход", "🛒 Добавить расход"],
-            ["💼 Мой баланс", "🔔 Напоминание"],
+            ["💰 Пришли деньги", "🛒 Потратил"],
+            ["💼 Мои деньги", "🔔 Напоминание"],
             ["👥 Пользователи", "💡 Совет"],
             ["🔄 Новый месяц"]
         ]
     elif til == 'en':
         keyboard = [
-            ["💰 Add income", "🛒 Add expense"],
-            ["💼 My balance", "🔔 Reminder"],
+            ["💰 Got money", "🛒 Spent money"],
+            ["💼 Total money", "🔔 Reminder"],
             ["👥 Users", "💡 Tip"],
             ["🔄 New month"]
         ]
     else:
         keyboard = [
-            ["💰 Kirim qosh", "🛒 Xarajat qosh"],
-            ["💼 Mening balansom", "🔔 Eslatma"],
+            ["💰 Pul tushdi", "🛒 Xarajat qildim"],
+            ["💼 Jami pullarim", "🔔 Eslatma"],
             ["👥 Foydalanuvchilar", "💡 Foydali malumot"],
             ["🔄 Yangi oy"]
         ]
@@ -145,67 +146,58 @@ def hisobot(uid, til):
     cur.execute("SELECT miqdor, izoh FROM moliya WHERE uid=? AND tur='harajat' ORDER BY id DESC", (uid,))
     harajatlar = cur.fetchall()
     conn.close()
-
     jami_kirim = sum(r[0] for r in kirimlar)
     jami_harajat = sum(r[0] for r in harajatlar)
     qoldiq = jami_kirim - jami_harajat
     icon = "✅" if qoldiq > 0 else "❌"
-
     if til == 'ru':
-        matn = "📊 МОЙ БАЛАНС\n━━━━━━━━━━━━━━━━━━━━\n"
+        matn = "📊 МОИ ДЕНЬГИ\n━━━━━━━━━━━━━━━━━━━━\n"
         matn += "💰 ДОХОДЫ:\n"
-        if kirimlar:
-            for r in kirimlar:
-                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
-        else:
+        for r in kirimlar:
+            matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        if not kirimlar:
             matn += "  — нет записей\n"
         matn += f"📥 Итого: {jami_kirim:,.0f} сум\n\n"
         matn += "🛒 РАСХОДЫ:\n"
-        if harajatlar:
-            for r in harajatlar:
-                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
-        else:
+        for r in harajatlar:
+            matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        if not harajatlar:
             matn += "  — нет записей\n"
         matn += f"📤 Итого: {jami_harajat:,.0f} сум\n"
-        matn += f"━━━━━━━━━━━━━━━━━━━━\n"
+        matn += "━━━━━━━━━━━━━━━━━━━━\n"
         matn += f"{icon} Остаток: {qoldiq:,.0f} сум"
     elif til == 'en':
-        matn = "📊 MY BALANCE\n━━━━━━━━━━━━━━━━━━━━\n"
+        matn = "📊 TOTAL MONEY\n━━━━━━━━━━━━━━━━━━━━\n"
         matn += "💰 INCOME:\n"
-        if kirimlar:
-            for r in kirimlar:
-                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
-        else:
+        for r in kirimlar:
+            matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        if not kirimlar:
             matn += "  — no records\n"
         matn += f"📥 Total: {jami_kirim:,.0f} sum\n\n"
         matn += "🛒 EXPENSES:\n"
-        if harajatlar:
-            for r in harajatlar:
-                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
-        else:
+        for r in harajatlar:
+            matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        if not harajatlar:
             matn += "  — no records\n"
         matn += f"📤 Total: {jami_harajat:,.0f} sum\n"
-        matn += f"━━━━━━━━━━━━━━━━━━━━\n"
+        matn += "━━━━━━━━━━━━━━━━━━━━\n"
         matn += f"{icon} Balance: {qoldiq:,.0f} sum"
     else:
-        matn = "📊 MENING BALANSOM\n━━━━━━━━━━━━━━━━━━━━\n"
+        matn = "📊 JAMI PULLARIM\n━━━━━━━━━━━━━━━━━━━━\n"
         matn += "💰 KIRIMLAR:\n"
-        if kirimlar:
-            for r in kirimlar:
-                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
-        else:
+        for r in kirimlar:
+            matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        if not kirimlar:
             matn += "  — yozuv yoq\n"
         matn += f"📥 Jami: {jami_kirim:,.0f} som\n\n"
         matn += "🛒 HARAJATLAR:\n"
-        if harajatlar:
-            for r in harajatlar:
-                matn += f"  • {r[0]:,.0f} — {r[1]}\n"
-        else:
+        for r in harajatlar:
+            matn += f"  • {r[0]:,.0f} — {r[1]}\n"
+        if not harajatlar:
             matn += "  — yozuv yoq\n"
         matn += f"📤 Jami: {jami_harajat:,.0f} som\n"
-        matn += f"━━━━━━━━━━━━━━━━━━━━\n"
+        matn += "━━━━━━━━━━━━━━━━━━━━\n"
         matn += f"{icon} Qoldiq: {qoldiq:,.0f} som"
-
     return matn
 
 def eslatmalar_korsatish(uid, til):
@@ -427,9 +419,9 @@ async def handle(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(msg, reply_markup=markup)
         return
 
-    kirim = ["💰 Kirim qosh", "💰 Добавить доход", "💰 Add income"]
-    harajat = ["🛒 Xarajat qosh", "🛒 Добавить расход", "🛒 Add expense"]
-    balans = ["💼 Mening balansom", "💼 Мой баланс", "💼 My balance"]
+    kirim = ["💰 Pul tushdi", "💰 Пришли деньги", "💰 Got money"]
+    harajat = ["🛒 Xarajat qildim", "🛒 Потратил", "🛒 Spent money"]
+    balans = ["💼 Jami pullarim", "💼 Мои деньги", "💼 Total money"]
     eslatma = ["🔔 Eslatma", "🔔 Напоминание", "🔔 Reminder"]
     foydalanuvchi = ["👥 Foydalanuvchilar", "👥 Пользователи", "👥 Users"]
     maslahat = ["💡 Foydali malumot", "💡 Совет", "💡 Tip"]
